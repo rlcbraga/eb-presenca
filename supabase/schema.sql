@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS public.convidados (
 CREATE INDEX IF NOT EXISTS idx_convidados_created_at
   ON public.convidados (created_at ASC);
 
+-- Garante permissões SQL na tabela para a chave pública (anon / authenticated)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.convidados TO anon, authenticated;
+
 -- Habilita Row Level Security (RLS) com acesso público (sistema sem senha,
 -- conforme especificado para Administrador, Recepção e Cerimonial).
 ALTER TABLE public.convidados ENABLE ROW LEVEL SECURITY;
