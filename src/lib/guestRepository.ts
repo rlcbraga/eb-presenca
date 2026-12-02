@@ -1,9 +1,20 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Guest, GuestInput, StorageBackendMode } from '../types/guest';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+const rawSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const supabaseAnonKey =
   (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+
+function normalizeSupabaseOrigin(raw: string): string {
+  if (!raw) return '';
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return raw.replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  }
+}
+
+const supabaseUrl = normalizeSupabaseOrigin(rawSupabaseUrl);
 
 const hasSupabaseConfig =
   Boolean(supabaseUrl) &&
