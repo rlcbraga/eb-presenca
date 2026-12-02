@@ -77,6 +77,7 @@ export function RecepcaoView({
                   <th>P/G</th>
                   <th>Nome completo</th>
                   <th>Função</th>
+                  <th>Destino</th>
                   <th style={{ textAlign: 'right' }}>Presença</th>
                 </tr>
               </thead>
@@ -88,6 +89,15 @@ export function RecepcaoView({
                       <td className="col-pg">{guest.pg}</td>
                       <td className="col-name">{guest.nome_completo}</td>
                       <td className="col-role">{guest.funcao || '—'}</td>
+                      <td className="col-destino">
+                        <span
+                          className={`destino-badge ${
+                            guest.destino === 'Gabinete' ? 'destino-gabinete' : 'destino-palanque'
+                          }`}
+                        >
+                          {guest.destino}
+                        </span>
+                      </td>
                       <td className="col-action">
                         {!guest.confirmado ? (
                           <button

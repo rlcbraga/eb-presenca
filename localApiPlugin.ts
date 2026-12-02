@@ -10,9 +10,14 @@ interface GuestRow {
   pg: string;
   nome_completo: string;
   funcao: string;
+  destino?: string;
   confirmado: number;
   confirmado_em: string | null;
   created_at: string;
+}
+
+function normalizeDestino(raw: unknown): 'Palanque' | 'Gabinete' {
+  return String(raw ?? '').trim().toLowerCase() === 'gabinete' ? 'Gabinete' : 'Palanque';
 }
 
 function toApiGuest(row: GuestRow) {
@@ -21,6 +26,7 @@ function toApiGuest(row: GuestRow) {
     pg: row.pg,
     nome_completo: row.nome_completo,
     funcao: row.funcao,
+    destino: normalizeDestino(row.destino),
     confirmado: Boolean(row.confirmado),
     confirmado_em: row.confirmado_em,
     created_at: row.created_at,
@@ -74,11 +80,16 @@ export function localApiPlugin(): Plugin {
         pg TEXT NOT NULL,
         nome_completo TEXT NOT NULL,
         funcao TEXT NOT NULL DEFAULT '',
+        destino TEXT NOT NULL DEFAULT 'Palanque',
         confirmado INTEGER NOT NULL DEFAULT 0,
         confirmado_em TEXT NULL,
         created_at TEXT NOT NULL
       );
     `);
+    const columns = db.prepare('PRAGMA table_info(convidados)').all() as Array<{ name: string }>;
+    if (!columns.some((col) => col.name === 'destino')) {
+      db.exec("ALTER TABLE convidados ADD COLUMN destino TEXT NOT NULL DEFAULT 'Palanque';");
+    }
     return db;
   };
 
@@ -130,8 +141,8 @@ export function localApiPlugin(): Plugin {
           const body = await readJsonBody(req);
           const itemsRaw = Array.isArray(body.items) ? body.items : [body];
           const insertStmt = database.prepare(`
-            INSERT INTO convidados (id, pg, nome_completo, funcao, confirmado, confirmado_em, created_at)
-            VALUES (?, ?, ?, ?, 0, NULL, ?)
+            INSERT INTO convidados (id, pg, nome_completo, funcao, destino, confirmado, confirmado_em, created_at)
+            VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
           `);
 
           const created: ReturnType<typeof toApiGuest>[] = [];
@@ -143,15 +154,17 @@ export function localApiPlugin(): Plugin {
               const pg = String(record.pg ?? '').trim();
               const nome = String(record.nome_completo ?? '').trim();
               const funcao = String(record.funcao ?? '').trim();
+              const destino = normalizeDestino(record.destino);
               if (!pg || !nome) return;
               const id = crypto.randomUUID();
               const createdAt = new Date(now + index).toISOString();
-              insertStmt.run(id, pg, nome, funcao, createdAt);
+              insertStmt.run(id, pg, nome, funcao, destino, createdAt);
               created.push({
                 id,
                 pg,
                 nome_completo: nome,
                 funcao,
+                destino,
                 confirmado: false,
                 confirmado_em: null,
                 created_at: createdAt,
@@ -189,6 +202,10 @@ export function localApiPlugin(): Plugin {
               : existing.nome_completo;
           const funcao =
             body.funcao !== undefined ? String(body.funcao).trim() : existing.funcao;
+          const destino =
+            body.destino !== undefined
+              ? normalizeDestino(body.destino)
+              : normalizeDestino(existing.destino);
 
           let confirmado = existing.confirmado;
           let confirmado_em = existing.confirmado_em;
@@ -199,9 +216,9 @@ export function localApiPlugin(): Plugin {
 
           database
             .prepare(
-              'UPDATE convidados SET pg = ?, nome_completo = ?, funcao = ?, confirmado = ?, confirmado_em = ? WHERE id = ?'
+              'UPDATE convidados SET pg = ?, nome_completo = ?, funcao = ?, destino = ?, confirmado = ?, confirmado_em = ? WHERE id = ?'
             )
-            .run(pg, nome_completo, funcao, confirmado, confirmado_em, id);
+            .run(pg, nome_completo, funcao, destino, confirmado, confirmado_em, id);
 
           const updated = database
             .prepare('SELECT * FROM convidados WHERE id = ?')

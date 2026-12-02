@@ -8,7 +8,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { Guest, GuestInput } from '../types/guest';
+import type { Guest, GuestDestination, GuestInput } from '../types/guest';
 import { EB_PG_OPTIONS, parseBulkGuests } from '../utils/militaryPrecedence';
 
 interface AdminViewProps {
@@ -40,6 +40,7 @@ export function AdminView({
   const [customPg, setCustomPg] = useState('');
   const [nomeCompleto, setNomeCompleto] = useState('');
   const [funcao, setFuncao] = useState('');
+  const [destino, setDestino] = useState<GuestDestination>('Palanque');
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -54,6 +55,7 @@ export function AdminView({
   const [editCustomPg, setEditCustomPg] = useState('');
   const [editNome, setEditNome] = useState('');
   const [editFuncao, setEditFuncao] = useState('');
+  const [editDestino, setEditDestino] = useState<GuestDestination>('Palanque');
 
   // Modal de importação em lote
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -71,7 +73,8 @@ export function AdminView({
       (g) =>
         g.pg.toLowerCase().includes(term) ||
         g.nome_completo.toLowerCase().includes(term) ||
-        g.funcao.toLowerCase().includes(term)
+        g.funcao.toLowerCase().includes(term) ||
+        g.destino.toLowerCase().includes(term)
     );
   }, [guests, search]);
 
@@ -96,6 +99,7 @@ export function AdminView({
         pg: effectivePg,
         nome_completo: nomeCompleto.trim(),
         funcao: funcao.trim(),
+        destino,
       });
       setNomeCompleto('');
       setFuncao('');
@@ -127,6 +131,7 @@ export function AdminView({
     }
     setEditNome(guest.nome_completo);
     setEditFuncao(guest.funcao);
+    setEditDestino(guest.destino);
   };
 
   const handleEditSave = async (e: FormEvent) => {
@@ -141,6 +146,7 @@ export function AdminView({
         pg: nextPg,
         nome_completo: editNome.trim(),
         funcao: editFuncao.trim(),
+        destino: editDestino,
       });
       setEditingGuest(null);
       setFeedback({ type: 'success', text: 'Dados do convidado atualizados.' });
@@ -289,6 +295,21 @@ export function AdminView({
                 onChange={(e) => setFuncao(e.target.value)}
               />
             </div>
+
+            <div className="field-group">
+              <label className="field-label" htmlFor="destino-select">
+                Destino
+              </label>
+              <select
+                id="destino-select"
+                className="input-control"
+                value={destino}
+                onChange={(e) => setDestino(e.target.value as GuestDestination)}
+              >
+                <option value="Palanque">Palanque</option>
+                <option value="Gabinete">Gabinete</option>
+              </select>
+            </div>
           </div>
 
           <div className="form-actions">
@@ -324,7 +345,7 @@ export function AdminView({
           <input
             type="search"
             className="input-control search-input"
-            placeholder="Filtrar por P/G, nome ou função..."
+            placeholder="Filtrar por P/G, nome, função ou destino..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -357,6 +378,7 @@ export function AdminView({
                     <th>P/G</th>
                     <th>Nome completo</th>
                     <th>Função</th>
+                    <th>Destino</th>
                     <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
                 </thead>
@@ -366,6 +388,15 @@ export function AdminView({
                       <td className="col-pg">{guest.pg}</td>
                       <td className="col-name">{guest.nome_completo}</td>
                       <td className="col-role">{guest.funcao || '—'}</td>
+                      <td className="col-destino">
+                        <span
+                          className={`destino-badge ${
+                            guest.destino === 'Gabinete' ? 'destino-gabinete' : 'destino-palanque'
+                          }`}
+                        >
+                          {guest.destino}
+                        </span>
+                      </td>
                       <td className="col-action">
                         <div className="admin-row-actions">
                           <button
@@ -467,6 +498,21 @@ export function AdminView({
                     onChange={(e) => setEditFuncao(e.target.value)}
                   />
                 </div>
+
+                <div className="field-group">
+                  <label className="field-label" htmlFor="edit-destino">
+                    Destino
+                  </label>
+                  <select
+                    id="edit-destino"
+                    className="input-control"
+                    value={editDestino}
+                    onChange={(e) => setEditDestino(e.target.value as GuestDestination)}
+                  >
+                    <option value="Palanque">Palanque</option>
+                    <option value="Gabinete">Gabinete</option>
+                  </select>
+                </div>
               </div>
 
               <div className="form-actions" style={{ justifyContent: 'flex-end' }}>
@@ -509,12 +555,12 @@ export function AdminView({
               Cole linhas diretamente do Excel ou digite um convidado por linha separado por{' '}
               <strong>ponto e vírgula (;)</strong> ou <strong>TAB</strong> no formato:
               <br />
-              <code>P/G ; Nome completo ; Função</code>
+              <code>P/G ; Nome completo ; Função ; Palanque/Gabinete</code>
             </p>
             <textarea
               className="input-control textarea-control"
               placeholder={
-                'Gen Bda; Carlos Alberto Mendes; Comandante da Brigada\nCel; Roberto Lima; Chefe do EM\nCivil; Ana Paula Souza; Prefeita Municipal'
+                'Gen Bda; Carlos Alberto Mendes; Comandante da Brigada; Palanque\nCel; Roberto Lima; Chefe do EM; Gabinete\nCivil; Ana Paula Souza; Prefeita Municipal; Palanque'
               }
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
@@ -526,7 +572,7 @@ export function AdminView({
                 {parsedBulkPreview.slice(0, 8).map((item, idx) => (
                   <div key={idx} className="preview-item">
                     <strong>{item.pg}</strong> — {item.nome_completo}
-                    {item.funcao ? ` (${item.funcao})` : ''}
+                    {item.funcao ? ` (${item.funcao})` : ''} · <em>{item.destino}</em>
                   </div>
                 ))}
                 {parsedBulkPreview.length > 8 && (

@@ -8,10 +8,14 @@ CREATE TABLE IF NOT EXISTS public.convidados (
   pg TEXT NOT NULL,
   nome_completo TEXT NOT NULL,
   funcao TEXT NOT NULL DEFAULT '',
+  destino TEXT NOT NULL DEFAULT 'Palanque',
   confirmado BOOLEAN NOT NULL DEFAULT FALSE,
   confirmado_em TIMESTAMPTZ NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.convidados
+  ADD COLUMN IF NOT EXISTS destino TEXT NOT NULL DEFAULT 'Palanque';
 
 CREATE INDEX IF NOT EXISTS idx_convidados_created_at
   ON public.convidados (created_at ASC);

@@ -136,7 +136,9 @@ export function parseBulkGuests(rawText: string): GuestInput[] {
     const cleaned = parts.map((p) => p.trim());
     const pg = cleaned[0] ?? '';
     const nome_completo = cleaned[1] ?? '';
-    const funcao = cleaned.slice(2).join(' - ').trim();
+    const funcao = cleaned[2] ?? '';
+    const rawDestino = normalizePg(cleaned[3] ?? '');
+    const destino = rawDestino === 'gabinete' ? 'Gabinete' : 'Palanque';
 
     if (!pg || !nome_completo) continue;
 
@@ -150,7 +152,7 @@ export function parseBulkGuests(rawText: string): GuestInput[] {
       continue;
     }
 
-    parsed.push({ pg, nome_completo, funcao });
+    parsed.push({ pg, nome_completo, funcao, destino });
   }
 
   return parsed;

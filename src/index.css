@@ -373,7 +373,7 @@ button {
 
 @media (min-width: 680px) {
   .form-grid {
-    grid-template-columns: 1.1fr 1.6fr 1.3fr;
+    grid-template-columns: 1.05fr 1.45fr 1.2fr 0.9fr;
   }
 }
 
@@ -680,6 +680,44 @@ button {
 .col-role {
   color: var(--text-muted);
   font-size: 0.82rem;
+}
+
+.col-destino {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.destino-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.destino-palanque {
+  background: var(--eb-gold-soft);
+  color: #6b5217;
+  border: 1px solid #dfd0a3;
+}
+
+.destino-gabinete {
+  background: var(--eb-olive-100);
+  color: var(--eb-olive-900);
+  border: 1px solid #c3ceb8;
+}
+
+.destino-badge-cerimonial {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(0, 0, 0, 0.14);
 }
 
 .col-action {

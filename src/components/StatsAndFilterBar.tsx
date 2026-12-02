@@ -29,7 +29,8 @@ export function filterGuests(
     return (
       guest.pg.toLowerCase().includes(term) ||
       guest.nome_completo.toLowerCase().includes(term) ||
-      guest.funcao.toLowerCase().includes(term)
+      guest.funcao.toLowerCase().includes(term) ||
+      guest.destino.toLowerCase().includes(term)
     );
   });
 }
@@ -64,7 +65,7 @@ export function StatsAndFilterBar({
           <input
             type="search"
             className="input-control search-input"
-            placeholder="Buscar por P/G, nome ou função..."
+            placeholder="Buscar por P/G, nome, função ou destino..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Buscar convidados"

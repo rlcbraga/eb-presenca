@@ -19,6 +19,7 @@ interface ArrivalAlert {
   pg: string;
   nome_completo: string;
   funcao: string;
+  destino: Guest['destino'];
   timeLabel: string;
 }
 
@@ -86,6 +87,7 @@ export function CerimonialView({ guests, counts, loading }: CerimonialViewProps)
         pg: g.pg,
         nome_completo: g.nome_completo,
         funcao: g.funcao,
+        destino: g.destino,
         timeLabel: formatArrivalTime(g.confirmado_em),
       }));
 
@@ -180,7 +182,8 @@ export function CerimonialView({ guests, counts, loading }: CerimonialViewProps)
                   </strong>
                   <span>
                     {item.funcao ? `${item.funcao} · ` : ''}
-                    {item.timeLabel ? `às ${item.timeLabel}` : 'Confirmado'}
+                    {item.destino}
+                    {item.timeLabel ? ` · às ${item.timeLabel}` : ''}
                   </span>
                 </div>
                 <button
@@ -227,6 +230,7 @@ export function CerimonialView({ guests, counts, loading }: CerimonialViewProps)
                   <th>P/G</th>
                   <th>Nome completo</th>
                   <th>Função</th>
+                  <th>Destino</th>
                   <th style={{ textAlign: 'right' }}>Situação</th>
                 </tr>
               </thead>
@@ -246,6 +250,9 @@ export function CerimonialView({ guests, counts, loading }: CerimonialViewProps)
                         {isFresh && <span className="badge-fresh">Novo</span>}
                       </td>
                       <td className="col-role">{guest.funcao || '—'}</td>
+                      <td className="col-destino">
+                        <span className="destino-badge-cerimonial">{guest.destino}</span>
+                      </td>
                       <td className="col-action">
                         <span className="status-pill-cerimonial">
                           {guest.confirmado ? (

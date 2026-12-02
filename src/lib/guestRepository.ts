@@ -1,5 +1,22 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Guest, GuestInput, StorageBackendMode } from '../types/guest';
+import type { Guest, GuestDestination, GuestInput, StorageBackendMode } from '../types/guest';
+
+function normalizeDestino(raw: unknown): GuestDestination {
+  return String(raw ?? '').trim().toLowerCase() === 'gabinete' ? 'Gabinete' : 'Palanque';
+}
+
+function normalizeGuestRow(row: Partial<Guest>): Guest {
+  return {
+    id: String(row.id ?? ''),
+    pg: String(row.pg ?? ''),
+    nome_completo: String(row.nome_completo ?? ''),
+    funcao: String(row.funcao ?? ''),
+    destino: normalizeDestino(row.destino),
+    confirmado: Boolean(row.confirmado),
+    confirmado_em: row.confirmado_em ?? null,
+    created_at: String(row.created_at ?? ''),
+  };
+}
 
 const rawSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const supabaseAnonKey =
@@ -63,7 +80,9 @@ function readLocalGuests(): Guest[] {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Guest[]) : [];
+    return Array.isArray(parsed)
+      ? parsed.map((item) => normalizeGuestRow(item as Partial<Guest>))
+      : [];
   } catch {
     return [];
   }
@@ -84,17 +103,18 @@ export async function fetchGuests(): Promise<Guest[]> {
   if (mode === 'supabase' && supabaseClient) {
     const { data, error } = await supabaseClient
       .from('convidados')
-      .select('id, pg, nome_completo, funcao, confirmado, confirmado_em, created_at')
+      .select('id, pg, nome_completo, funcao, destino, confirmado, confirmado_em, created_at')
       .order('created_at', { ascending: true });
 
     if (error) throw new Error(error.message);
-    return (data ?? []) as Guest[];
+    return (data ?? []).map((row) => normalizeGuestRow(row as Partial<Guest>));
   }
 
   if (mode === 'sqlite') {
     const res = await fetch('/api/convidados');
     if (!res.ok) throw new Error('Falha ao carregar convidados do banco local.');
-    return (await res.json()) as Guest[];
+    const rows = (await res.json()) as Partial<Guest>[];
+    return rows.map(normalizeGuestRow);
   }
 
   return readLocalGuests();
@@ -106,6 +126,7 @@ export async function createGuest(input: GuestInput): Promise<void> {
     pg: input.pg.trim(),
     nome_completo: input.nome_completo.trim(),
     funcao: input.funcao.trim(),
+    destino: normalizeDestino(input.destino),
   };
 
   if (mode === 'supabase' && supabaseClient) {
@@ -141,6 +162,7 @@ export async function createGuestsBulk(items: GuestInput[]): Promise<number> {
       pg: item.pg.trim(),
       nome_completo: item.nome_completo.trim(),
       funcao: item.funcao.trim(),
+      destino: normalizeDestino(item.destino),
     }))
     .filter((item) => item.pg && item.nome_completo);
 
@@ -185,6 +207,7 @@ export async function updateGuest(id: string, input: GuestInput): Promise<void> 
     pg: input.pg.trim(),
     nome_completo: input.nome_completo.trim(),
     funcao: input.funcao.trim(),
+    destino: normalizeDestino(input.destino),
   };
 
   if (mode === 'supabase' && supabaseClient) {
